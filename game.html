@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gamified Mastery</title>
+  <style>
+    :root {
+      --deep-blue: #071b3a;
+      --turquoise: #11c5c6;
+      --warm-yellow: #ffc857;
+      --off-white: #f5f7fb;
+      --danger: #ff5b6c;
+    }
+
+    * , *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--off-white);
+      background: radial-gradient(circle at top left, #0b2245 0, var(--deep-blue) 40%, #020814 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Canvas background */
+    #network-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      backdrop-filter: blur(12px);
+      background: linear-gradient(
+        to bottom,
+        rgba(7, 27, 58, 0.9),
+        rgba(7, 27, 58, 0.3)
+      );
+      border-bottom: 1px solid rgba(17, 197, 198, 0.4);
+    }
+
+    .logo {
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 0.9rem;
+      color: var(--warm-yellow);
+    }
+
+    .nav a {
+      color: var(--off-white);
+      text-decoration: none;
+      margin-left: 1.25rem;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      position: relative;
+    }
+
+    .nav a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -0.25rem;
+      width: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--turquoise), var(--warm-yellow));
+      transition: width 0.25s ease-out;
+    }
+
+    .nav a:hover::after {
+      width: 100%;
+    }
+
+    /* Layout: simple vertical stack */
+    main {
+      padding: 3rem 1.5rem 4rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .hero {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.1rem, 3vw, 2.7rem);
+      margin: 0 0 0.4rem;
+    }
+
+    .hero p {
+      max-width: 34rem;
+      color: rgba(245, 247, 251, 0.85);
+      margin: 0 0 1.1rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.8rem 1.4rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition:
+        background 0.2s ease-out,
+        transform 0.15s ease-out,
+        box-shadow 0.15s ease-out,
+        border-color 0.2s ease-out;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--turquoise), var(--warm-yellow));
+      color: var(--deep-blue);
+      box-shadow: 0 0 16px rgba(17, 197, 198, 0.45);
+    }
+
+    .btn.primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 24px rgba(17, 197, 198, 0.7);
+    }
+
+    .btn.ghost {
+      background: rgba(7, 27, 58, 0.7);
+      border-color: rgba(17, 197, 198, 0.5);
+      color: var(--off-white);
+    }
+
+    .btn.ghost:hover {
+      background: rgba(7, 27, 58, 0.95);
+    }
+
+    /* Generic panel */
+    .panel {
+      background: radial-gradient(circle at top, rgba(17, 197, 198, 0.18), rgba(7, 27, 58, 0.96));
+      border-radius: 20px;
+      padding: 1.6rem;
+      border: 1px solid rgba(17, 197, 198, 0.4);
+      box-shadow:
+        0 0 0 1px rgba(7, 10, 20, 0.9),
+        0 16px 40px rgba(0, 0, 0, 0.5);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.22;
+      background-image:
+        linear-gradient(
+          rgba(255, 255, 255, 0.06) 1px,
+          transparent 1px
+        ),
+        linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.04) 1px,
+          transparent 1px
+        );
+      background-size: 24px 24px;
+      pointer-events: none;
+    }
+
+    .panel h2 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      margin: 0 0 0.9rem;
+      color: var(--turquoise);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Profile / Player card */
+    .panel-profile {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .avatar-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 20%, var(--warm-yellow), var(--turquoise));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: var(--deep-blue);
+      box-shadow: 0 0 18px rgba(255, 200, 87, 0.8);
+    }
+
+    .player-name {
+      font-weight: 600;
+    }
+
+    .player-meta {
+      font-size: 0.8rem;
+      color: rgba(245, 247, 251, 0.8);
+    }
+
+    .xp-track {
+      position: relative;
+      z-index: 1;
+    }
+
+    .xp-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      margin-bottom: 0.3rem;
+      color: rgba(245, 247, 251, 0.8);
+    }
+
+    .xp-bar {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(3, 14, 32, 0.8);
+      overflow: hidden;
+    }
+
+    .xp-fill {
+      width: 84%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--turquoise), var(--warm-yellow));
+      box-shadow: 0 0 18px rgba(17, 197, 198, 0.8);
+    }
+
+    .xp-next {
+      margin-top: 0.35rem;
+      font-size: 0.78rem;
+      color: rgba(245, 247, 251, 0.75);
+    }
+
+    .streak-row {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      margin-top: 0.3rem;
+    }
+
+    .streak-label {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: rgba(245, 247, 251, 0.7);
+    }
+
+    .streak-value {
+      color: var(--warm-yellow);
+    }
+
+    /* Quests */
+    .panel-quests {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .quest-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .quest-card {
+      padding: 0.9rem;
+      border-radius: 16px;
+      background: rgba(4, 20, 44, 0.96);
+      border: 1px solid rgba(17, 197, 198, 0.4);
+    }
+
+    .quest-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.3rem;
+    }
+
+    .quest-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 247, 251, 0.18);
+    }
+
+    .quest-tag-main {
+      background: rgba(17, 197, 198, 0.16);
+      color: var(--turquoise);
+    }
+
+    .quest-tag-side {
+      background: rgba(255, 200, 87, 0.12);
+      color: var(--warm-yellow);
+    }
+
+    .quest-tag-bonus {
+      background: rgba(255, 91, 108, 0.12);
+      color: var(--danger);
+    }
+
+    .quest-xp {
+      font-size: 0.8rem;
+      color: rgba(245, 247, 251, 0.8);
+    }
+
+    .quest-card h3 {
+      margin: 0.2rem 0 0.25rem;
+      font-size: 0.95rem;
+    }
+
+    .quest-card p {
+      margin: 0 0 0.6rem;
+      font-size: 0.8rem;
+      color: rgba(245, 247, 251, 0.8);
+    }
+
+    .quest-progress {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    .quest-bar {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(3, 14, 32, 0.8);
+      overflow: hidden;
+    }
+
+    .quest-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--turquoise), var(--warm-yellow));
+    }
+
+    .quest-fill.q1 { width: 60%; }
+    .quest-fill.q2 { width: 33%; }
+    .quest-fill.q3 { width: 0%; }
+
+    .quest-percent {
+      font-size: 0.78rem;
+    }
+
+    /* Rewards / badges */
+    .panel-rewards {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .badge-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .badge-card {
+      padding: 0.85rem;
+      border-radius: 16px;
+      background: rgba(4, 20, 44, 0.96);
+      border: 1px solid rgba(17, 197, 198, 0.4);
+      text-align: left;
+    }
+
+    .badge-earned {
+      box-shadow: 0 0 16px rgba(255, 200, 87, 0.35);
+    }
+
+    .badge-locked {
+      opacity: 0.7;
+    }
+
+    .badge-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.4rem;
+      background: radial-gradient(circle at 30% 20%, var(--warm-yellow), var(--turquoise));
+      color: var(--deep-blue);
+      font-size: 1rem;
+    }
+
+    .badge-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .badge-meta {
+      font-size: 0.78rem;
+      color: rgba(245, 247, 251, 0.78);
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 640px) {
+      .site-header {
+        padding: 0.75rem 1.1rem;
+      }
+
+      .hero-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="network-bg"></canvas>
+
+  <header class="site-header">
+    <div class="logo">Gamified Mastery</div>
+    <nav class="nav">
+      <a href="#profile">Profile</a>
+      <a href="#quests">Quests</a>
+      <a href="#rewards">Rewards</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Turn Learning into a Game</h1>
+      <p>
+        Levels, quests, streaks, and badges that transform skill-building into a rewarding, addictive experience.
+      </p>
+      <div class="hero-actions">
+        <a href="#quests" class="btn primary">Start Next Quest</a>
+        <a href="#rewards" class="btn ghost">View Rewards</a>
+      </div>
+    </section>
+
+    <section id="profile" class="panel panel-profile">
+      <h2>Player Card</h2>
+      <div class="profile-header">
+        <div class="avatar-circle">GM</div>
+        <div>
+          <div class="player-name">Alex Rivera</div>
+          <div class="player-meta">Level 12 • Strategist</div>
+        </div>
+      </div>
+
+      <div class="xp-track">
+        <div class="xp-labels">
+          <span>XP</span>
+          <span>8,420 / 10,000</span>
+        </div>
+        <div class="xp-bar">
+          <div class="xp-fill"></div>
+        </div>
+        <div class="xp-next">1,580 XP to Level 13</div>
+      </div>
+
+      <div class="streak-row">
+        <span class="streak-label">Daily streak</span>
+        <span class="streak-value">27 days 🔥</span>
+      </div>
+    </section>
+
+    <section id="quests" class="panel panel-quests">
+      <h2>Active Quests</h2>
+      <div class="quest-list">
+        <article class="quest-card">
+          <div class="quest-top">
+            <span class="quest-tag quest-tag-main">Main Quest</span>
+            <span class="quest-xp">+450 XP</span>
+          </div>
+          <h3>Finish “Adaptive Algorithms” Module</h3>
+          <p>Complete 5 challenges with at least 80% accuracy to unlock the Mastery Badge.</p>
+          <div class="quest-progress">
+            <div class="quest-bar">
+              <div class="quest-fill q1"></div>
+            </div>
+            <span class="quest-percent">60%</span>
+          </div>
+        </article>
+
+        <article class="quest-card">
+          <div class="quest-top">
+            <span class="quest-tag quest-tag-side">Side Quest</span>
+            <span class="quest-xp">+150 XP</span>
+          </div>
+          <h3>3‑Day Focus Sprint</h3>
+          <p>Log in three days in a row and complete at least one quest per day.</p>
+          <div class="quest-progress">
+            <div class="quest-bar">
+              <div class="quest-fill q2"></div>
+            </div>
+            <span class="quest-percent">33%</span>
+          </div>
+        </article>
+
+        <article class="quest-card">
+          <div class="quest-top">
+            <span class="quest-tag quest-tag-bonus">Bonus</span>
+            <span class="quest-xp">+90 XP</span>
+          </div>
+          <h3>Perfect Run</h3>
+          <p>Achieve a flawless solution on any coding challenge today.</p>
+          <div class="quest-progress">
+            <div class="quest-bar">
+              <div class="quest-fill q3"></div>
+            </div>
+            <span class="quest-percent">0%</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="rewards" class="panel panel-rewards">
+      <h2>Badges & Rewards</h2>
+      <div class="badge-grid">
+        <div class="badge-card badge-earned">
+          <div class="badge-icon">★</div>
+          <div class="badge-name">Algorithm Ace</div>
+          <div class="badge-meta">Earned • 12 quests</div>
+        </div>
+        <div class="badge-card badge-earned">
+          <div class="badge-icon">⚡</div>
+          <div class="badge-name">Streak Keeper</div>
+          <div class="badge-meta">Earned • 21‑day streak</div>
+        </div>
+        <div class="badge-card badge-locked">
+          <div class="badge-icon">🔒</div>
+          <div class="badge-name">Deep Diver</div>
+          <div class="badge-meta">Complete all “Deep Analytics” quests</div>
+        </div>
+        <div class="badge-card badge-locked">
+          <div class="badge-icon">🔒</div>
+          <div class="badge-name">Speedrunner</div>
+          <div class="badge-meta">Solve 5 challenges in under 10 minutes</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Simple animated node network background
+    const canvas = document.getElementById("network-bg");
+    const ctx = canvas.getContext("2d");
+
+    let width, height, nodes;
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      initNodes();
+    }
+
+    function initNodes() {
+      const count = Math.floor((width * height) / 45000);
+      nodes = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: (Math.random() - 0.5) * 0.4,
+        r: 1.2 + Math.random() * 1.8
+      }));
+    }
+
+    function step() {
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i];
+          const b = nodes[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 130) {
+            const alpha = 1 - dist / 130;
+            const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+            grad.addColorStop(0, "rgba(17,197,198," + alpha * 0.9 + ")");
+            grad.addColorStop(1, "rgba(255,200,87," + alpha * 0.7 + ")");
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      for (const node of nodes) {
+        node.x += node.vx;
+        node.y += node.vy;
+
+        if (node.x < 0 || node.x > width) node.vx *= -1;
+        if (node.y < 0 || node.y > height) node.vy *= -1;
+
+        const radial = ctx.createRadialGradient(
+          node.x,
+          node.y,
+          0,
+          node.x,
+          node.y,
+          node.r * 4
+        );
+        radial.addColorStop(0, "rgba(255,200,87,0.9)");
+        radial.addColorStop(1, "rgba(17,197,198,0)");
+
+        ctx.fillStyle = radial;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, node.r * 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#11c5c6";
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+    requestAnimationFrame(step);
+  </script>
+</body>
+</html>

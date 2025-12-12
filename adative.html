@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Adaptive Algorithms</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Color palette */
+:root {
+  --deep-blue: #071b3a;
+  --turquoise: #11c5c6;
+  --warm-yellow: #ffc857;
+  --off-white: #f5f7fb;
+  --muted-blue: #12345b;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--off-white);
+  background: radial-gradient(circle at top left, #0b2245 0, var(--deep-blue) 40%, #020814 100%);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Fullscreen canvas for node network */
+#network-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  background: transparent;
+}
+
+/* Glassy layout over network */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 3rem;
+  backdrop-filter: blur(18px);
+  background: linear-gradient(
+    to bottom,
+    rgba(7, 27, 58, 0.9),
+    rgba(7, 27, 58, 0.3)
+  );
+  border-bottom: 1px solid rgba(17, 197, 198, 0.4);
+}
+
+.logo {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.9rem;
+  color: var(--warm-yellow);
+}
+
+.nav a {
+  color: var(--off-white);
+  text-decoration: none;
+  margin-left: 1.5rem;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  position: relative;
+}
+
+.nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -0.3rem;
+  width: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--turquoise), var(--warm-yellow));
+  transition: width 0.25s ease-out;
+}
+
+.nav a:hover::after {
+  width: 100%;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 2rem;
+  padding: 4rem 3rem 5rem;
+}
+
+.hero-content h1 {
+  font-size: clamp(2.4rem, 3vw, 3rem);
+  line-height: 1.1;
+  margin-bottom: 1rem;
+}
+
+.hero-content p {
+  max-width: 32rem;
+  color: rgba(245, 247, 251, 0.85);
+  margin-bottom: 1.5rem;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.5rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background 0.2s ease-out, transform 0.15s ease-out,
+    box-shadow 0.15s ease-out, border-color 0.2s ease-out;
+}
+
+.btn.primary {
+  background: linear-gradient(135deg, var(--turquoise), var(--warm-yellow));
+  color: var(--deep-blue);
+  box-shadow: 0 0 20px rgba(17, 197, 198, 0.45);
+}
+
+.btn.primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 28px rgba(17, 197, 198, 0.65);
+}
+
+.btn.ghost {
+  background: rgba(7, 27, 58, 0.6);
+  border-color: rgba(17, 197, 198, 0.5);
+  color: var(--off-white);
+}
+
+.btn.ghost:hover {
+  background: rgba(7, 27, 58, 0.9);
+}
+
+/* Side panels with “dashboard” vibe */
+.panel {
+  background: radial-gradient(circle at top, rgba(17, 197, 198, 0.18), rgba(7, 27, 58, 0.95));
+  border-radius: 22px;
+  padding: 1.75rem;
+  border: 1px solid rgba(17, 197, 198, 0.4);
+  box-shadow:
+    0 0 0 1px rgba(7, 10, 20, 0.9),
+    0 18px 45px rgba(0, 0, 0, 0.5);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Light grid behind content to hint “charts” */
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.28;
+  background-image:
+    linear-gradient(
+      rgba(255, 255, 255, 0.08) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.06) 1px,
+      transparent 1px
+    );
+  background-size: 24px 24px;
+  pointer-events: none;
+}
+
+.panel h2 {
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  margin-bottom: 0.75rem;
+  color: var(--turquoise);
+}
+
+.panel-overview ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.panel-overview li {
+  position: relative;
+  padding-left: 1.4rem;
+  margin-bottom: 0.6rem;
+  color: rgba(245, 247, 251, 0.9);
+  font-size: 0.9rem;
+}
+
+.panel-overview li::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warm-yellow);
+  box-shadow: 0 0 0 4px rgba(255, 200, 87, 0.18);
+  position: absolute;
+  left: 0.2rem;
+  top: 0.45rem;
+}
+
+/* Algorithm flow styled as connected nodes */
+.flow-diagram {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.flow-diagram .node {
+  flex: 1;
+  padding: 0.9rem 0.5rem;
+  text-align: center;
+  border-radius: 16px;
+  border: 1px solid rgba(17, 197, 198, 0.6);
+  background: rgba(6, 25, 52, 0.9);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  position: relative;
+  color: rgba(245, 247, 251, 0.9);
+}
+
+.flow-diagram .node::after {
+  content: "";
+  position: absolute;
+  right: -0.75rem;
+  top: 50%;
+  width: 1.5rem;
+  height: 1px;
+  background: linear-gradient(90deg, var(--turquoise), var(--warm-yellow));
+}
+
+.flow-diagram .node:last-child::after {
+  display: none;
+}
+
+/* CSS-only bar chart for metrics */
+.panel-metrics {
+  margin-top: 2rem;
+}
+
+.chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.4rem;
+  height: 160px;
+  margin-top: 0.5rem;
+}
+
+.bar {
+  --value: 50;
+  position: relative;
+  flex: 1;
+  border-radius: 999px 999px 4px 4px;
+  background: linear-gradient(
+    to top,
+    rgba(17, 197, 198, 0.1),
+    rgba(17, 197, 198, 0.7)
+  );
+  box-shadow: 0 0 14px rgba(17, 197, 198, 0.3);
+  overflow: hidden;
+}
+
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--value) * 1%);
+  background: linear-gradient(
+    180deg,
+    var(--turquoise),
+    var(--warm-yellow)
+  );
+}
+
+.bar::after {
+  content: attr(data-label) " " attr(data-value) "%";
+  position: absolute;
+  top: -1.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(245, 247, 251, 0.85);
+}
+
+.chart-caption {
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+  color: rgba(245, 247, 251, 0.7);
+}
+
+/* Set specific values via custom properties */
+.bar:nth-child(1) { --value: 78; }
+.bar:nth-child(2) { --value: 64; }
+.bar:nth-child(3) { --value: 41; }
+
+/* Responsive tweaks */
+@media (max-width: 960px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .site-header {
+    padding: 0.75rem 1.25rem;
+  }
+
+  .hero {
+    padding: 3rem 1.25rem 4rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .flow-diagram {
+    flex-direction: column;
+  }
+
+  .flow-diagram .node::after {
+    display: none;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <canvas id="network-bg"></canvas>
+
+  <header class="site-header">
+    <div class="logo">Adaptive Algorithms</div>
+    <nav class="nav">
+      <a href="#overview">Overview</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="#metrics">Metrics</a>
+    </nav>
+  </header>
+
+  <main class="hero">
+    <section class="hero-content">
+      <h1>Adaptive Algorithms for Smarter Experiences</h1>
+      <p>
+        Real-time models that continuously learn from user behavior to optimize
+        your website’s performance.
+      </p>
+      <div class="hero-actions">
+        <a href="#how-it-works" class="btn primary">See the Algorithm Flow</a>
+        <a href="#metrics" class="btn ghost">View Live Metrics</a>
+      </div>
+    </section>
+
+    <section id="overview" class="panel panel-overview">
+      <h2>What “Adaptive” Means</h2>
+      <ul>
+        <li>Continuously updates weights based on new events.</li>
+        <li>Balances exploration vs. exploitation for each user.</li>
+        <li>Responds to seasonality and traffic spikes automatically.</li>
+      </ul>
+    </section>
+
+    <section id="how-it-works" class="panel panel-flow">
+      <h2>Algorithm Flow</h2>
+      <div class="flow-diagram">
+        <div class="node">Input<br />Signals</div>
+        <div class="node">Feature<br />Encoding</div>
+        <div class="node">Model<br />Inference</div>
+        <div class="node">Adaptive<br />Update</div>
+      </div>
+    </section>
+
+    <section id="metrics" class="panel panel-metrics">
+      <h2>Live Metrics Snapshot</h2>
+      <div class="chart-bars">
+        <div class="bar" data-label="CTR" data-value="78"></div>
+        <div class="bar" data-label="Engagement" data-value="64"></div>
+        <div class="bar" data-label="Conversion" data-value="41"></div>
+      </div>
+      <p class="chart-caption">
+        Bars update as your adaptive algorithm learns from traffic patterns.
+      </p>
+    </section>
+  </main>
+  <script>
+  const canvas = document.getElementById("network-bg");
+  const ctx = canvas.getContext("2d");
+
+  let width, height, nodes;
+
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+    initNodes();
+  }
+
+  function initNodes() {
+    const count = Math.floor((width * height) / 45000);
+    nodes = Array.from({ length: count }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.4,
+      r: 1.2 + Math.random() * 1.8
+    }));
+  }
+
+  function step() {
+    ctx.clearRect(0, 0, width, height);
+
+    // Draw connections
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i];
+        const b = nodes[j];
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 130) {
+          const alpha = 1 - dist / 130;
+          const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+          grad.addColorStop(0, "rgba(17,197,198," + alpha * 0.9 + ")");
+          grad.addColorStop(1, "rgba(255,200,87," + alpha * 0.7 + ")");
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Draw nodes
+    for (const node of nodes) {
+      node.x += node.vx;
+      node.y += node.vy;
+
+      if (node.x < 0 || node.x > width) node.vx *= -1;
+      if (node.y < 0 || node.y > height) node.vy *= -1;
+
+      const radial = ctx.createRadialGradient(
+        node.x,
+        node.y,
+        0,
+        node.x,
+        node.y,
+        node.r * 4
+      );
+      radial.addColorStop(0, "rgba(255,200,87,0.9)");
+      radial.addColorStop(1, "rgba(17,197,198,0)");
+
+      ctx.fillStyle = radial;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, node.r * 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#11c5c6";
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    requestAnimationFrame(step);
+  }
+
+  window.addEventListener("resize", resize);
+  resize();
+  requestAnimationFrame(step);
+</script>
+
+</body>
+</html>

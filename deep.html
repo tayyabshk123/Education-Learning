@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Deep Analytics</title>
+  <link rel="stylesheet" href="deep-analytics.css" />
+  <style>
+    :root {
+  --deep-blue: #071b3a;
+  --turquoise: #11c5c6;
+  --warm-yellow: #ffc857;
+  --off-white: #f5f7fb;
+  --muted-blue: #12345b;
+  --danger: #ff5b6c;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--off-white);
+  background: radial-gradient(circle at top left, #0b2245 0, var(--deep-blue) 40%, #020814 100%);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+#network-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 3rem;
+  backdrop-filter: blur(18px);
+  background: linear-gradient(
+    to bottom,
+    rgba(7, 27, 58, 0.9),
+    rgba(7, 27, 58, 0.3)
+  );
+  border-bottom: 1px solid rgba(17, 197, 198, 0.4);
+}
+
+.logo {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.9rem;
+  color: var(--warm-yellow);
+}
+
+.nav a {
+  color: var(--off-white);
+  text-decoration: none;
+  margin-left: 1.5rem;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  position: relative;
+}
+
+.nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -0.3rem;
+  width: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--turquoise), var(--warm-yellow));
+  transition: width 0.25s ease-out;
+}
+
+.nav a:hover::after {
+  width: 100%;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 2rem;
+  padding: 4rem 3rem 5rem;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.hero-content h1 {
+  font-size: clamp(2.4rem, 3vw, 3rem);
+  line-height: 1.1;
+  margin-bottom: 1rem;
+}
+
+.hero-content p {
+  max-width: 32rem;
+  color: rgba(245, 247, 251, 0.85);
+  margin-bottom: 1.5rem;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.5rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background 0.2s ease-out, transform 0.15s ease-out,
+    box-shadow 0.15s ease-out, border-color 0.2s ease-out;
+}
+
+.btn.primary {
+  background: linear-gradient(135deg, var(--turquoise), var(--warm-yellow));
+  color: var(--deep-blue);
+  box-shadow: 0 0 20px rgba(17, 197, 198, 0.45);
+}
+
+.btn.primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 28px rgba(17, 197, 198, 0.65);
+}
+
+.btn.ghost {
+  background: rgba(7, 27, 58, 0.6);
+  border-color: rgba(17, 197, 198, 0.5);
+  color: var(--off-white);
+}
+
+.btn.ghost:hover {
+  background: rgba(7, 27, 58, 0.9);
+}
+
+/* Panels */
+
+.panel {
+  background: radial-gradient(circle at top, rgba(17, 197, 198, 0.18), rgba(7, 27, 58, 0.95));
+  border-radius: 22px;
+  padding: 1.75rem;
+  border: 1px solid rgba(17, 197, 198, 0.4);
+  box-shadow:
+    0 0 0 1px rgba(7, 10, 20, 0.9),
+    0 18px 45px rgba(0, 0, 0, 0.5);
+  position: relative;
+  overflow: hidden;
+}
+
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  background-image:
+    linear-gradient(
+      rgba(255, 255, 255, 0.06) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.04) 1px,
+      transparent 1px
+    );
+  background-size: 24px 24px;
+  pointer-events: none;
+}
+
+.panel h2 {
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  margin-bottom: 0.9rem;
+  color: var(--turquoise);
+}
+
+/* Summary panel */
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.summary-card {
+  position: relative;
+  padding: 0.9rem 0.9rem 0.75rem;
+  border-radius: 14px;
+  background: rgba(5, 22, 48, 0.95);
+  border: 1px solid rgba(17, 197, 198, 0.35);
+  box-shadow: 0 0 16px rgba(0, 0, 0, 0.6);
+}
+
+.summary-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    rgba(17, 197, 198, 0.3),
+    transparent 30%,
+    transparent 70%,
+    rgba(255, 200, 87, 0.25)
+  );
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.summary-card .label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(245, 247, 251, 0.7);
+}
+
+.summary-card .value {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.summary-card .trend {
+  font-size: 0.75rem;
+  margin-top: 0.15rem;
+}
+
+.trend-up {
+  color: var(--turquoise);
+}
+
+.trend-down {
+  color: var(--danger);
+}
+
+/* KPI “line charts” */
+
+.panel-kpis {
+  grid-column: 1 / -1;
+  margin-top: 1.5rem;
+}
+
+.chart-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.line-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 1rem;
+  align-items: center;
+}
+
+.metric-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(245, 247, 251, 0.75);
+}
+
+.metric-value {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.line {
+  position: relative;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(17, 197, 198, 0.3), rgba(255, 200, 87, 0.3));
+}
+
+.line-alt {
+  background: linear-gradient(90deg, rgba(17, 197, 198, 0.15), rgba(17, 197, 198, 0.8));
+}
+
+.line-warn {
+  background: linear-gradient(90deg, rgba(255, 200, 87, 0.2), rgba(255, 91, 108, 0.7));
+}
+
+.dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 8px rgba(17, 197, 198, 0.6);
+  background: var(--turquoise);
+}
+
+.line-alt .dot {
+  box-shadow: 0 0 8px rgba(17, 197, 198, 0.9);
+}
+
+.line-warn .dot {
+  background: var(--warm-yellow);
+  box-shadow: 0 0 8px rgba(255, 200, 87, 0.8);
+}
+
+.dot-a { left: 8%; }
+.dot-b { left: 36%; }
+.dot-c { left: 65%; }
+.dot-d { left: 92%; }
+
+/* Insights cards */
+
+.panel-insights {
+  grid-column: 1 / -1;
+  margin-top: 1.5rem;
+}
+
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.2rem;
+}
+
+.insight {
+  position: relative;
+  padding: 1rem;
+  border-radius: 16px;
+  background: rgba(4, 20, 44, 0.96);
+  border: 1px solid rgba(17, 197, 198, 0.4);
+}
+
+.insight h3 {
+  margin: 0 0 0.45rem;
+  font-size: 0.95rem;
+}
+
+.insight p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: rgba(245, 247, 251, 0.82);
+}
+
+/* Responsive */
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: 1fr;
+    padding: 3rem 1.5rem 4rem;
+  }
+
+  .panel-kpis,
+  .panel-insights {
+    grid-column: auto;
+  }
+
+  .site-header {
+    padding: 0.75rem 1.25rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .summary-grid,
+  .insights-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <canvas id="network-bg"></canvas>
+
+  <header class="site-header">
+    <div class="logo">Deep Analytics</div>
+    <nav class="nav">
+      <a href="#summary">Summary</a>
+      <a href="#kpis">Key Metrics</a>
+      <a href="#insights">Insights</a>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section class="hero">
+      <div class="hero-content">
+        <h1>Deep Analytics for Adaptive Decisions</h1>
+        <p>
+          Unified streaming analytics that transform raw events into real-time, high-confidence decisions.
+        </p>
+        <div class="hero-actions">
+          <a href="#kpis" class="btn primary">View Live KPIs</a>
+          <a href="#insights" class="btn ghost">Explore Insights</a>
+        </div>
+      </div>
+
+      <section id="summary" class="panel panel-summary">
+        <h2>Analytics Snapshot</h2>
+        <div class="summary-grid">
+          <div class="summary-card">
+            <span class="label">Sessions</span>
+            <span class="value">42.3K</span>
+            <span class="trend trend-up">+18%</span>
+          </div>
+          <div class="summary-card">
+            <span class="label">Conversion</span>
+            <span class="value">4.7%</span>
+            <span class="trend trend-up">+0.9pt</span>
+          </div>
+          <div class="summary-card">
+            <span class="label">Churn Risk</span>
+            <span class="value">12%</span>
+            <span class="trend trend-down">-3%</span>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="kpis" class="panel panel-kpis">
+      <h2>Key Performance Indicators</h2>
+      <div class="chart-lines">
+        <div class="line-row">
+          <span class="metric-label">Engagement Score</span>
+          <div class="line">
+            <span class="dot dot-a"></span>
+            <span class="dot dot-b"></span>
+            <span class="dot dot-c"></span>
+            <span class="dot dot-d"></span>
+          </div>
+          <span class="metric-value">86</span>
+        </div>
+        <div class="line-row">
+          <span class="metric-label">Prediction Accuracy</span>
+          <div class="line line-alt">
+            <span class="dot dot-a"></span>
+            <span class="dot dot-b"></span>
+            <span class="dot dot-c"></span>
+            <span class="dot dot-d"></span>
+          </div>
+          <span class="metric-value">92%</span>
+        </div>
+        <div class="line-row">
+          <span class="metric-label">Latency (p95)</span>
+          <div class="line line-warn">
+            <span class="dot dot-a"></span>
+            <span class="dot dot-b"></span>
+            <span class="dot dot-c"></span>
+            <span class="dot dot-d"></span>
+          </div>
+          <span class="metric-value">137 ms</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="insights" class="panel panel-insights">
+      <h2>Deep Insights</h2>
+      <div class="insights-grid">
+        <div class="insight">
+          <h3>Behavior Clusters</h3>
+          <p>Adaptive clustering highlights three dominant user cohorts with distinct engagement patterns.</p>
+        </div>
+        <div class="insight">
+          <h3>Anomaly Detection</h3>
+          <p>Real-time anomaly scores flag traffic spikes and conversion drops before they impact revenue.</p>
+        </div>
+        <div class="insight">
+          <h3>Attribution Paths</h3>
+          <p>Multi-touch attribution reveals the most influential steps leading to conversion events.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="network-bg.js"></script>
+</body>
+</html>
